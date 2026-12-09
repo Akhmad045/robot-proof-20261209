@@ -100,6 +100,16 @@ def self_test(dest: str) -> int:
     data = write_entry(dest)
     text = data.decode("utf-8")
     errors = []
+    # Freshness/read-back verification: re-read the file just written
+    # and confirm the bytes on disk are exactly the bytes this run
+    # produced (guards against a partial or truncated write; the
+    # grader reads this same file, so what is on disk is the entry).
+    with open(dest, "rb") as f:
+        on_disk = f.read()
+    if on_disk != data:
+        errors.append("read-back mismatch: bytes on disk differ from bytes written")
+    if hashlib.sha256(on_disk).hexdigest() != hashlib.sha256(data).hexdigest():
+        errors.append("read-back mismatch: sha256 on disk differs from sha256 written")
     if "\n" in text or "\r" in text:
         errors.append("output is not a single line")
     if not 1 <= len(text) <= MAX_CHARS:
